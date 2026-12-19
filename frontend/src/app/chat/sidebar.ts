@@ -99,7 +99,7 @@ interface Group {
         <button
           type="button"
           class="rounded px-2 py-1 text-sm hover:bg-zinc-200 dark:hover:bg-zinc-800"
-          (click)="auth.logout()"
+          (click)="logout()"
         >
           Log out
         </button>
@@ -111,6 +111,14 @@ export class Sidebar {
   protected readonly store = inject(ChatStore);
   protected readonly theme = inject(ThemeService);
   protected readonly auth = inject(AuthService);
+
+  protected async logout(): Promise<void> {
+    try {
+      await this.auth.logout();
+    } catch {
+      this.store.error.set('Could not log out. Check your connection and try again.');
+    }
+  }
   protected readonly editingId = signal<string | null>(null);
 
   readonly navigated = output<void>();

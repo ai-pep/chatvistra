@@ -36,13 +36,11 @@ export class AuthService {
     await this.login(email, password);
   }
 
+  /** Rejects, leaving the user signed in, if the server did not end the session. */
   async logout(): Promise<void> {
-    try {
-      await firstValueFrom(this.http.post(`${AUTH_API}/logout`, null));
-    } finally {
-      this.user.set(null);
-      await this.router.navigateByUrl('/login');
-    }
+    await firstValueFrom(this.http.post(`${AUTH_API}/logout`, null));
+    this.user.set(null);
+    await this.router.navigateByUrl('/login');
   }
 
   /** The server reported that the session is gone. */

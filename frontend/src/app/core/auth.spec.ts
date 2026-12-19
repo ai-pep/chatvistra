@@ -41,6 +41,15 @@ describe('AuthService', () => {
     expect(auth.user()).toEqual({ id: 'u1', email: 'bob@example.com' });
   });
 
+  it('stays signed in when logout fails', async () => {
+    auth.user.set({ id: 'u1', email: 'bob@example.com' });
+    const done = auth.logout();
+    http.expectOne('/api/auth/logout').error(new ProgressEvent('error'));
+
+    await expect(done).rejects.toBeTruthy();
+    expect(auth.user()).toEqual({ id: 'u1', email: 'bob@example.com' });
+  });
+
   it('clears the user on logout', async () => {
     auth.user.set({ id: 'u1', email: 'bob@example.com' });
     const done = auth.logout();
