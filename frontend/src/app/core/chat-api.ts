@@ -55,8 +55,15 @@ export class ChatApi {
       signal,
     });
     if (!response.ok || !response.body) {
-      throw new Error(`Request failed with status ${response.status}`);
+      throw new RequestRejectedError(response.status);
     }
     yield* readChatEvents(response.body);
+  }
+}
+
+/** The server refused the request before any answer was streamed. */
+export class RequestRejectedError extends Error {
+  constructor(readonly status: number) {
+    super(`Request failed with status ${status}`);
   }
 }

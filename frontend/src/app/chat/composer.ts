@@ -15,6 +15,7 @@ import { ChatStore } from '../core/chat-store';
           class="max-h-52 flex-1 resize-none bg-transparent py-2 outline-none placeholder:text-zinc-400"
           placeholder="Message Chatvistra"
           aria-label="Message"
+          maxlength="20000"
           [value]="text()"
           (input)="onInput($event)"
           (keydown.enter)="onEnter($event)"

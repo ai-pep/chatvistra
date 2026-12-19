@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { ChatApi } from './chat-api';
+import { ChatApi, RequestRejectedError } from './chat-api';
 import { ChatStore } from './chat-store';
 import { ChatStreamEvent, Conversation } from './models';
 
@@ -77,5 +77,16 @@ describe('ChatStore', () => {
     await store.regenerate();
 
     expect(store.messages().map((m) => m.content)).toEqual(['Hi', 'Second']);
+  });
+
+  it('removes a message the server rejected instead of keeping it for retry', async () => {
+    api['sendMessage'].mockImplementation(async function* () {
+      throw new RequestRejectedError(400);
+    });
+
+    await store.send('Too long');
+
+    expect(store.messages()).toEqual([]);
+    expect(store.error()).toContain('could not be sent');
   });
 });

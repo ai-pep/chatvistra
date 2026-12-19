@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { ChatApi } from './chat-api';
+import { ChatApi, RequestRejectedError } from './chat-api';
 import { ChatStreamEvent, Conversation, Message } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -84,7 +84,7 @@ export class ChatStore {
       }
     }
     this.messages.update((list) => [...list, { role: 'USER', content }]);
-    await this.runStream(id, (signal) => this.api.sendMessage(id, content, signal));
+    await this.runStream(id, (signal) => this.api.sendMessage(id, content, signal), true);
   }
 
   async regenerate(): Promise<void> {
@@ -131,6 +131,7 @@ export class ChatStore {
   private async runStream(
     conversationId: string,
     start: (signal: AbortSignal) => AsyncGenerator<ChatStreamEvent>,
+    removeMessageIfRejected = false,
   ): Promise<void> {
     const controller = new AbortController();
     this.abortController = controller;
@@ -141,7 +142,14 @@ export class ChatStore {
         this.apply(conversationId, event);
       }
     } catch (e) {
-      if (!controller.signal.aborted) {
+      if (removeMessageIfRejected && e instanceof RequestRejectedError) {
+        this.messages.update((list) => list.slice(0, -2));
+        this.error.set(
+          e.status === 400
+            ? 'Your message could not be sent. It may be too long.'
+            : 'Your message could not be sent. Please try again.',
+        );
+      } else if (!controller.signal.aborted) {
         this.updateLastMessage({ error: 'Connection to the server was lost.' });
       }
     } finally {
