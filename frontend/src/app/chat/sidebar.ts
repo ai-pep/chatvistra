@@ -117,6 +117,7 @@ export class Sidebar {
       await this.auth.logout();
     } catch {
       this.store.error.set('Could not log out. Check your connection and try again.');
+      this.navigated.emit();
     }
   }
   protected readonly editingId = signal<string | null>(null);
