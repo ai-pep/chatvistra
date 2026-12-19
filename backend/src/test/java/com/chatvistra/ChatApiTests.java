@@ -130,6 +130,20 @@ class ChatApiTests {
 	}
 
 	@Test
+	void failedRegenerateKeepsPreviousAnswer() throws Exception {
+		String id = createConversation();
+		stream(post("/api/conversations/{id}/messages", id).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"content\":\"Hi\"}"));
+		when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.error(new IllegalStateException("timeout")));
+
+		assertThat(stream(post("/api/conversations/{id}/regenerate", id))).contains("event:error");
+
+		mvc.perform(get("/api/conversations/{id}/messages", id))
+			.andExpect(jsonPath("$", hasSize(2)))
+			.andExpect(jsonPath("$[1].content").value("Hello there!\n\n```java\ncode\n```"));
+	}
+
+	@Test
 	void reportsModelErrorsAsEvent() throws Exception {
 		String id = createConversation();
 		when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.error(new IllegalStateException("401 Unauthorized")));

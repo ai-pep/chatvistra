@@ -66,10 +66,19 @@ public class ConversationService {
 		return messages.findByConversationIdOrderByCreatedAtAsc(id).stream().map(MessageResponse::from).toList();
 	}
 
+	/**
+	 * Returns the latest messages, oldest first. With {@code withoutLastAnswer}, a
+	 * trailing assistant reply is left out so it can be generated again.
+	 */
 	@Transactional(readOnly = true)
-	public List<ChatMessage> history(UUID id) {
-		return messages.findByConversationIdOrderByCreatedAtDesc(id, Limit.of(properties.historyLimit()))
+	public List<ChatMessage> history(UUID id, boolean withoutLastAnswer) {
+		List<ChatMessage> history = messages
+			.findByConversationIdOrderByCreatedAtDesc(id, Limit.of(properties.historyLimit() + 1))
 			.reversed();
+		if (withoutLastAnswer && !history.isEmpty() && history.getLast().getRole() == ChatMessage.Role.ASSISTANT) {
+			history = history.subList(0, history.size() - 1);
+		}
+		return history.subList(Math.max(0, history.size() - properties.historyLimit()), history.size());
 	}
 
 	@Transactional(readOnly = true)
@@ -84,19 +93,16 @@ public class ConversationService {
 	}
 
 	/**
-	 * Removes the latest assistant reply so it can be generated again.
-	 * @return {@code true} if the conversation now ends with a user message
+	 * Saves an assistant reply, replacing the previous trailing reply when
+	 * {@code replaceLastAnswer} is set.
 	 */
-	public boolean removeLastAnswer(UUID id) {
-		get(id);
-		var last = messages.findFirstByConversationIdOrderByCreatedAtDesc(id);
-		if (last.isEmpty()) {
-			return false;
+	public ChatMessage saveAnswer(UUID id, String content, boolean replaceLastAnswer) {
+		if (replaceLastAnswer) {
+			messages.findFirstByConversationIdOrderByCreatedAtDesc(id)
+				.filter(last -> last.getRole() == ChatMessage.Role.ASSISTANT)
+				.ifPresent(messages::delete);
 		}
-		if (last.get().getRole() == ChatMessage.Role.ASSISTANT) {
-			messages.delete(last.get());
-		}
-		return true;
+		return addMessage(id, ChatMessage.Role.ASSISTANT, content);
 	}
 
 	private String resolveModel(String model) {

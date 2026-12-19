@@ -46,20 +46,21 @@ public class ChatService {
 		Conversation conversation = conversations.get(conversationId);
 		boolean firstMessage = conversations.isEmpty(conversationId);
 		conversations.addMessage(conversationId, ChatMessage.Role.USER, content);
-		return respond(conversation, firstMessage ? content : null);
+		return respond(conversation, firstMessage ? content : null, false);
 	}
 
 	public Flux<ServerSentEvent<ChatEvent>> regenerate(UUID conversationId) {
 		Conversation conversation = conversations.get(conversationId);
-		if (!conversations.removeLastAnswer(conversationId)) {
+		if (conversations.isEmpty(conversationId)) {
 			throw new IllegalArgumentException("Conversation has no messages to regenerate");
 		}
-		return respond(conversation, null);
+		return respond(conversation, null, true);
 	}
 
-	private Flux<ServerSentEvent<ChatEvent>> respond(Conversation conversation, String titleSource) {
+	private Flux<ServerSentEvent<ChatEvent>> respond(Conversation conversation, String titleSource,
+			boolean replaceLastAnswer) {
 		UUID id = conversation.getId();
-		List<Message> history = conversations.history(id).stream().map(ChatService::toAiMessage).toList();
+		List<Message> history = conversations.history(id, replaceLastAnswer).stream().map(ChatService::toAiMessage).toList();
 		StringBuilder answer = new StringBuilder();
 		AtomicBoolean saved = new AtomicBoolean();
 
@@ -73,7 +74,7 @@ public class ChatService {
 
 		Mono<ServerSentEvent<ChatEvent>> done = Mono.fromCallable(() -> {
 			saved.set(true);
-			ChatMessage message = conversations.addMessage(id, ChatMessage.Role.ASSISTANT, answer.toString());
+			ChatMessage message = conversations.saveAnswer(id, answer.toString(), replaceLastAnswer);
 			return event("done", ChatEvent.done(message.getId()));
 		});
 
@@ -84,17 +85,17 @@ public class ChatService {
 
 		return tokens.concatWith(done.subscribeOn(Schedulers.boundedElastic()))
 			.concatWith(title.subscribeOn(Schedulers.boundedElastic()))
-			.doOnCancel(() -> savePartialAnswer(id, answer, saved))
+			.doOnCancel(() -> savePartialAnswer(id, answer, saved, replaceLastAnswer))
 			.onErrorResume(ex -> {
 				log.error("Chat request failed for conversation {}", id, ex);
-				savePartialAnswer(id, answer, saved);
+				savePartialAnswer(id, answer, saved, replaceLastAnswer);
 				return Flux.just(event("error", ChatEvent.error(describe(ex))));
 			});
 	}
 
-	private void savePartialAnswer(UUID id, StringBuilder answer, AtomicBoolean saved) {
+	private void savePartialAnswer(UUID id, StringBuilder answer, AtomicBoolean saved, boolean replaceLastAnswer) {
 		if (!answer.isEmpty() && saved.compareAndSet(false, true)) {
-			conversations.addMessage(id, ChatMessage.Role.ASSISTANT, answer.toString());
+			conversations.saveAnswer(id, answer.toString(), replaceLastAnswer);
 		}
 	}
 
