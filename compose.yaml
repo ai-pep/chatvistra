@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: chatvistra
       POSTGRES_PASSWORD: chatvistra
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -30,7 +30,7 @@ services:
     build: ./frontend
     profiles: [app]
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     depends_on:
       - backend
 
