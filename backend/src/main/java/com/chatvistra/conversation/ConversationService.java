@@ -105,14 +105,22 @@ public class ConversationService {
 	}
 
 	/**
-	 * Saves an assistant reply, replacing the previous trailing reply when
-	 * {@code replaceLastAnswer} is set.
+	 * Returns the id of the trailing assistant reply, if the conversation ends with one.
 	 */
-	public ChatMessage saveAnswer(UUID id, String content, boolean replaceLastAnswer) {
-		if (replaceLastAnswer) {
-			messages.findFirstByConversationIdOrderByCreatedAtDesc(id)
-				.filter(last -> last.getRole() == ChatMessage.Role.ASSISTANT)
-				.ifPresent(messages::delete);
+	@Transactional(readOnly = true)
+	public UUID lastAnswerId(UUID id) {
+		return messages.findFirstByConversationIdOrderByCreatedAtDesc(id)
+			.filter(last -> last.getRole() == ChatMessage.Role.ASSISTANT)
+			.map(ChatMessage::getId)
+			.orElse(null);
+	}
+
+	/**
+	 * Saves an assistant reply, deleting the reply with id {@code replaces} if given.
+	 */
+	public ChatMessage saveAnswer(UUID id, String content, UUID replaces) {
+		if (replaces != null) {
+			messages.deleteById(replaces);
 		}
 		return addMessage(id, ChatMessage.Role.ASSISTANT, content);
 	}
