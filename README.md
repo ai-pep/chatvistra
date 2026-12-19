@@ -46,11 +46,16 @@ Open http://localhost:8081.
 | `OPENAI_MODELS` | `gpt-4o-mini,gpt-4.1-mini,gpt-4o` | Models shown in the picker; the first is the default |
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | local `chatvistra` database | PostgreSQL connection |
 | `CORS_ORIGINS` | `http://localhost:4200` | Allowed browser origins |
+| `ALLOWED_EMAILS` | empty (anyone can sign up) | Comma-separated emails allowed to register |
+| `SESSION_COOKIE_SECURE` | `false` | Set to `true` when served over HTTPS |
 
 ## API
 
 | Method | Path | Description |
 |---|---|---|
+| POST | `/api/auth/register` | Create an account (JSON `email`, `password`) |
+| POST | `/api/auth/login` / `/api/auth/logout` | Sign in (form `email`, `password`) / sign out |
+| GET | `/api/auth/me` | Signed-in user, or 401 |
 | GET | `/api/models` | Available models |
 | GET / POST | `/api/conversations` | List / create conversations |
 | PATCH / DELETE | `/api/conversations/{id}` | Rename or change model / delete |
@@ -65,4 +70,8 @@ cd backend && ./mvnw verify        # uses H2 and a mocked model
 cd frontend && npm test -- --watch=false
 ```
 
-Login is not implemented yet; the app is single-user.
+## Accounts
+
+Everything except register and login needs a signed-in session, and each user sees only their own chats. Sessions are stored in PostgreSQL and last 14 days. POST requests need the `XSRF-TOKEN` cookie value echoed in an `X-XSRF-TOKEN` header; the Angular app does this automatically.
+
+Chats saved before login existed are given to the first account that registers.

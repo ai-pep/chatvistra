@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { AuthService } from './auth';
 import { ChatApi, RequestRejectedError } from './chat-api';
 import { ChatStore } from './chat-store';
 import { ChatStreamEvent, Conversation } from './models';
@@ -22,6 +23,7 @@ async function* events(...items: ChatStreamEvent[]): AsyncGenerator<ChatStreamEv
 describe('ChatStore', () => {
   let store: ChatStore;
   let api: Record<string, ReturnType<typeof vi.fn>>;
+  let auth: { expired: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     api = {
@@ -32,8 +34,13 @@ describe('ChatStore', () => {
       sendMessage: vi.fn(),
       regenerate: vi.fn(),
     };
+    auth = { expired: vi.fn() };
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: '**', children: [] }]), { provide: ChatApi, useValue: api }],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        { provide: ChatApi, useValue: api },
+        { provide: AuthService, useValue: auth },
+      ],
     });
     store = TestBed.inject(ChatStore);
   });
@@ -88,5 +95,32 @@ describe('ChatStore', () => {
 
     expect(store.messages()).toEqual([]);
     expect(store.error()).toContain('could not be sent');
+    expect(auth.expired).not.toHaveBeenCalled();
+  });
+
+  it('drops responses that arrive after a reset', async () => {
+    let finish!: () => void;
+    api['models'].mockReturnValue(
+      new Promise((resolve) => (finish = () => resolve({ models: ['m'], defaultModel: 'm' }))),
+    );
+    api['conversations'].mockResolvedValue([{ id: 'old', title: 'Old user chat', model: 'm' }]);
+
+    const loading = store.init();
+    store.reset();
+    finish();
+    await loading;
+
+    expect(store.conversations()).toEqual([]);
+    expect(store.models()).toEqual([]);
+  });
+
+  it('sends the user to log in when the session has expired', async () => {
+    api['sendMessage'].mockImplementation(async function* () {
+      throw new RequestRejectedError(401);
+    });
+
+    await store.send('Hi');
+
+    expect(auth.expired).toHaveBeenCalled();
   });
 });

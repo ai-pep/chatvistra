@@ -42,15 +42,15 @@ public class ChatService {
 		this.conversations = conversations;
 	}
 
-	public Flux<ServerSentEvent<ChatEvent>> send(UUID conversationId, String content) {
-		Conversation conversation = conversations.get(conversationId);
+	public Flux<ServerSentEvent<ChatEvent>> send(UUID userId, UUID conversationId, String content) {
+		Conversation conversation = conversations.owned(userId, conversationId);
 		boolean firstMessage = conversations.isEmpty(conversationId);
 		conversations.addMessage(conversationId, ChatMessage.Role.USER, content);
 		return respond(conversation, firstMessage ? content : null, null);
 	}
 
-	public Flux<ServerSentEvent<ChatEvent>> regenerate(UUID conversationId) {
-		Conversation conversation = conversations.get(conversationId);
+	public Flux<ServerSentEvent<ChatEvent>> regenerate(UUID userId, UUID conversationId) {
+		Conversation conversation = conversations.owned(userId, conversationId);
 		if (conversations.isEmpty(conversationId)) {
 			throw new IllegalArgumentException("Conversation has no messages to regenerate");
 		}

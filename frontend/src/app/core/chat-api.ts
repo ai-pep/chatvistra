@@ -50,7 +50,11 @@ export class ChatApi {
   ): AsyncGenerator<ChatStreamEvent> {
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        'X-XSRF-TOKEN': xsrfToken(),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     });
@@ -59,6 +63,11 @@ export class ChatApi {
     }
     yield* readChatEvents(response.body);
   }
+}
+
+function xsrfToken(): string {
+  const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : '';
 }
 
 /** The server refused the request before any answer was streamed. */

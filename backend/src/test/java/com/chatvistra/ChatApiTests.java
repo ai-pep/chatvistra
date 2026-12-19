@@ -5,6 +5,9 @@ import java.util.List;
 import com.chatvistra.conversation.ChatMessageRepository;
 import com.chatvistra.conversation.ConversationRepository;
 import com.chatvistra.conversation.ConversationService;
+import com.chatvistra.user.AppUserRepository;
+import com.chatvistra.user.AuthUser;
+import com.chatvistra.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -18,11 +21,12 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
@@ -30,6 +34,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -40,14 +47,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
-@AutoConfigureMockMvc
 class ChatApiTests {
 
 	@Autowired
 	ConversationService conversationService;
 
 	@Autowired
+	WebApplicationContext context;
+
+	@Autowired
+	UserService userService;
+
+	@Autowired
+	AppUserRepository users;
+
 	MockMvc mvc;
+
+	AuthUser alice;
 
 	@Autowired
 	ConversationRepository conversations;
@@ -62,6 +78,12 @@ class ChatApiTests {
 	void setUp() {
 		messages.deleteAll();
 		conversations.deleteAll();
+		users.deleteAll();
+		alice = userService.register("alice@example.com", "password123");
+		mvc = MockMvcBuilders.webAppContextSetup(context)
+			.apply(springSecurity())
+			.defaultRequest(get("/").with(user(alice)).with(csrf()))
+			.build();
 		when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
 		when(chatModel.stream(any(Prompt.class)))
 			.thenReturn(Flux.just(response("Hello"), response(" there"), response("!\n\n```java\ncode\n```")));
@@ -162,7 +184,7 @@ class ChatApiTests {
 	void keepsTitleRenamedWhileAnswerStreams() throws Exception {
 		String id = createConversation();
 		when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.defer(() -> {
-			conversationService.update(java.util.UUID.fromString(id), "My title", null);
+			conversationService.update(alice.id(), java.util.UUID.fromString(id), "My title", null);
 			return Flux.just(response("Hello"));
 		}));
 

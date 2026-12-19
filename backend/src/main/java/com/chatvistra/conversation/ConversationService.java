@@ -30,16 +30,19 @@ public class ConversationService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<ConversationResponse> list() {
-		return conversations.findAllByOrderByUpdatedAtDesc().stream().map(ConversationResponse::from).toList();
+	public List<ConversationResponse> list(UUID userId) {
+		return conversations.findAllByUserIdOrderByUpdatedAtDesc(userId)
+			.stream()
+			.map(ConversationResponse::from)
+			.toList();
 	}
 
-	public ConversationResponse create(String model) {
-		return ConversationResponse.from(conversations.save(new Conversation(resolveModel(model))));
+	public ConversationResponse create(UUID userId, String model) {
+		return ConversationResponse.from(conversations.save(new Conversation(userId, resolveModel(model))));
 	}
 
-	public ConversationResponse update(UUID id, String title, String model) {
-		Conversation conversation = get(id);
+	public ConversationResponse update(UUID userId, UUID id, String title, String model) {
+		Conversation conversation = owned(userId, id);
 		if (title != null && !title.isBlank()) {
 			conversation.setTitle(title.strip());
 		}
@@ -61,10 +64,19 @@ public class ConversationService {
 		return conversation.getTitle();
 	}
 
-	public void delete(UUID id) {
-		Conversation conversation = get(id);
+	public void delete(UUID userId, UUID id) {
+		Conversation conversation = owned(userId, id);
 		messages.deleteByConversationId(id);
 		conversations.delete(conversation);
+	}
+
+	/**
+	 * Returns the conversation if it belongs to the user; other users' chats are reported as not found.
+	 */
+	@Transactional(readOnly = true)
+	public Conversation owned(UUID userId, UUID id) {
+		return conversations.findByIdAndUserId(id, userId)
+			.orElseThrow(() -> new NotFoundException("Conversation not found: " + id));
 	}
 
 	@Transactional(readOnly = true)
@@ -73,8 +85,8 @@ public class ConversationService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<MessageResponse> messages(UUID id) {
-		get(id);
+	public List<MessageResponse> messages(UUID userId, UUID id) {
+		owned(userId, id);
 		return messages.findByConversationIdOrderByCreatedAtAsc(id).stream().map(MessageResponse::from).toList();
 	}
 
