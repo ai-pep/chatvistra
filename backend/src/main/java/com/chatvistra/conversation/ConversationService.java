@@ -49,6 +49,18 @@ public class ConversationService {
 		return ConversationResponse.from(conversation);
 	}
 
+	/**
+	 * Sets an automatically generated title unless the user renamed the chat meanwhile.
+	 * @return the conversation's current title
+	 */
+	public String applyGeneratedTitle(UUID id, String title) {
+		Conversation conversation = get(id);
+		if (Conversation.DEFAULT_TITLE.equals(conversation.getTitle())) {
+			conversation.setTitle(title);
+		}
+		return conversation.getTitle();
+	}
+
 	public void delete(UUID id) {
 		Conversation conversation = get(id);
 		messages.deleteByConversationId(id);

@@ -83,7 +83,7 @@ public class ChatService {
 
 		Mono<ServerSentEvent<ChatEvent>> title = (titleSource == null) ? Mono.empty()
 				: Mono.fromCallable(() -> generateTitle(titleSource, conversation.getModel()))
-					.map(t -> conversations.update(id, t, null).title())
+					.map(t -> conversations.applyGeneratedTitle(id, t))
 					.map(t -> event("title", ChatEvent.title(t)));
 
 		return tokens.concatWith(done.subscribeOn(Schedulers.boundedElastic()))

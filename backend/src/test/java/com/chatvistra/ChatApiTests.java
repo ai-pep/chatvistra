@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.chatvistra.conversation.ChatMessageRepository;
 import com.chatvistra.conversation.ConversationRepository;
+import com.chatvistra.conversation.ConversationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -41,6 +42,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class ChatApiTests {
+
+	@Autowired
+	ConversationService conversationService;
 
 	@Autowired
 	MockMvc mvc;
@@ -152,6 +156,20 @@ class ChatApiTests {
 			.content("{\"content\":\"Hi\"}"))).contains("event:error", "empty answer").doesNotContain("event:done");
 
 		mvc.perform(get("/api/conversations/{id}/messages", id)).andExpect(jsonPath("$", hasSize(1)));
+	}
+
+	@Test
+	void keepsTitleRenamedWhileAnswerStreams() throws Exception {
+		String id = createConversation();
+		when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.defer(() -> {
+			conversationService.update(java.util.UUID.fromString(id), "My title", null);
+			return Flux.just(response("Hello"));
+		}));
+
+		assertThat(stream(post("/api/conversations/{id}/messages", id).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"content\":\"Hi\"}"))).contains("\"title\":\"My title\"");
+
+		mvc.perform(get("/api/conversations")).andExpect(jsonPath("$[0].title").value("My title"));
 	}
 
 	@Test
