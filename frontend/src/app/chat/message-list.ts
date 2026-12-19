@@ -85,6 +85,14 @@ const SUGGESTIONS = [
               </div>
             }
           }
+          @if (store.messages().at(-1)?.role === 'USER' && !store.streaming()) {
+            <div class="flex items-center gap-3 pl-12 text-sm text-zinc-500" data-testid="unanswered">
+              No answer was saved for this message.
+              <button type="button" class="rounded px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800" (click)="store.regenerate()">
+                Retry
+              </button>
+            </div>
+          }
         </div>
       }
     </div>
