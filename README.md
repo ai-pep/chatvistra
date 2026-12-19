@@ -75,7 +75,7 @@ cd frontend && npm test -- --watch=false
 Vercel serves the Angular app on your domain and forwards `/api/*` to the Spring Boot backend on Render, so the browser sees a single site and the login cookie stays first-party. The database is on Neon, because free Render databases expire after 30 days.
 
 1. **Database (Neon).** Create a project at [neon.com](https://neon.com), click **Connect**, and note the host, database, user and password. The backend needs:
-   - `DB_URL` = `jdbc:postgresql://<host>/<database>?sslmode=require`
+   - `DB_URL` = `jdbc:postgresql://<host>/<database>?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` (checks Neon's certificate against Java's trusted CAs and the hostname)
    - `DB_USERNAME`, `DB_PASSWORD`
 2. **Backend (Render).** In the Render dashboard choose **New > Blueprint** and pick this repo. [`render.yaml`](render.yaml) creates the `chatvistra-api` service. Fill in `OPENAI_API_KEY`, the three `DB_*` values and `ALLOWED_EMAILS` (your email, to stop strangers signing up; leave empty to allow anyone). After deploying, `https://<service>.onrender.com/api/health` should return `{"status":"UP"}`. Tables are created on first start.
 3. **Frontend (Vercel).** If Render gave the service a URL other than `https://chatvistra-api.onrender.com`, change the `/api` destination in [`frontend/vercel.json`](frontend/vercel.json) and push. Then in Vercel choose **Add New > Project**, import this repo, set **Root Directory** to `frontend` and deploy.
