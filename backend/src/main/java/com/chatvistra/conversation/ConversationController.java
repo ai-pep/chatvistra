@@ -9,9 +9,11 @@ import com.chatvistra.conversation.ConversationDtos.CreateConversationRequest;
 import com.chatvistra.conversation.ConversationDtos.MessageResponse;
 import com.chatvistra.conversation.ConversationDtos.ModelsResponse;
 import com.chatvistra.conversation.ConversationDtos.UpdateConversationRequest;
+import com.chatvistra.user.AuthUser;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -41,30 +43,32 @@ public class ConversationController {
 	}
 
 	@GetMapping("/conversations")
-	public List<ConversationResponse> list() {
-		return service.list();
+	public List<ConversationResponse> list(@AuthenticationPrincipal AuthUser user) {
+		return service.list(user.id());
 	}
 
 	@PostMapping("/conversations")
 	@ResponseStatus(HttpStatus.CREATED)
-	public ConversationResponse create(@RequestBody(required = false) CreateConversationRequest request) {
-		return service.create(request == null ? null : request.model());
+	public ConversationResponse create(@AuthenticationPrincipal AuthUser user,
+			@RequestBody(required = false) CreateConversationRequest request) {
+		return service.create(user.id(), request == null ? null : request.model());
 	}
 
 	@PatchMapping("/conversations/{id}")
-	public ConversationResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateConversationRequest request) {
-		return service.update(id, request.title(), request.model());
+	public ConversationResponse update(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id,
+			@Valid @RequestBody UpdateConversationRequest request) {
+		return service.update(user.id(), id, request.title(), request.model());
 	}
 
 	@DeleteMapping("/conversations/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void delete(@PathVariable UUID id) {
-		service.delete(id);
+	public void delete(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
+		service.delete(user.id(), id);
 	}
 
 	@GetMapping("/conversations/{id}/messages")
-	public List<MessageResponse> messages(@PathVariable UUID id) {
-		return service.messages(id);
+	public List<MessageResponse> messages(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
+		return service.messages(user.id(), id);
 	}
 
 }

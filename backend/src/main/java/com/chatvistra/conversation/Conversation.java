@@ -17,6 +17,9 @@ public class Conversation {
 	@Id
 	private UUID id;
 
+	@Column(name = "user_id")
+	private UUID userId;
+
 	@Column(nullable = false)
 	private String title;
 
@@ -32,8 +35,9 @@ public class Conversation {
 	protected Conversation() {
 	}
 
-	public Conversation(String model) {
+	public Conversation(UUID userId, String model) {
 		this.id = UUID.randomUUID();
+		this.userId = userId;
 		this.title = DEFAULT_TITLE;
 		this.model = model;
 		this.createdAt = Instant.now();
@@ -42,6 +46,10 @@ public class Conversation {
 
 	public UUID getId() {
 		return id;
+	}
+
+	public UUID getUserId() {
+		return userId;
 	}
 
 	public String getTitle() {

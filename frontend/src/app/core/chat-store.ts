@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { AuthService } from './auth';
 import { ChatApi, RequestRejectedError } from './chat-api';
 import { ChatStreamEvent, Conversation, Message } from './models';
 
@@ -8,6 +9,7 @@ import { ChatStreamEvent, Conversation, Message } from './models';
 export class ChatStore {
   private readonly api = inject(ChatApi);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private abortController: AbortController | null = null;
 
   readonly conversations = signal<Conversation[]>([]);
@@ -37,6 +39,17 @@ export class ChatStore {
     } catch {
       this.error.set('Could not reach the server. Is the backend running?');
     }
+  }
+
+  /** Forgets everything loaded for the previous user. */
+  reset(): void {
+    this.stop();
+    this.conversations.set([]);
+    this.activeId.set(null);
+    this.messages.set([]);
+    this.models.set([]);
+    this.selectedModel.set('');
+    this.error.set(null);
   }
 
   async open(id: string | null): Promise<void> {
@@ -142,6 +155,9 @@ export class ChatStore {
         this.apply(conversationId, event);
       }
     } catch (e) {
+      if (e instanceof RequestRejectedError && e.status === 401) {
+        this.auth.expired();
+      }
       if (removeMessageIfRejected && e instanceof RequestRejectedError) {
         this.messages.update((list) => list.slice(0, -2));
         this.error.set(

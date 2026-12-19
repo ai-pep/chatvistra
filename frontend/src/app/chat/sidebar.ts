@@ -1,6 +1,7 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AuthService } from '../core/auth';
 import { ChatStore } from '../core/chat-store';
 import { Conversation } from '../core/models';
 import { ThemeService } from '../core/theme';
@@ -91,12 +92,25 @@ interface Group {
       >
         {{ theme.theme() === 'dark' ? 'Light mode' : 'Dark mode' }}
       </button>
+      <div class="mt-2 flex items-center gap-2 border-t border-zinc-200 px-3 pt-3 dark:border-zinc-800">
+        <span class="min-w-0 flex-1 truncate text-sm text-zinc-500" [title]="auth.user()?.email ?? ''">
+          {{ auth.user()?.email }}
+        </span>
+        <button
+          type="button"
+          class="rounded px-2 py-1 text-sm hover:bg-zinc-200 dark:hover:bg-zinc-800"
+          (click)="auth.logout()"
+        >
+          Log out
+        </button>
+      </div>
     </nav>
   `,
 })
 export class Sidebar {
   protected readonly store = inject(ChatStore);
   protected readonly theme = inject(ThemeService);
+  protected readonly auth = inject(AuthService);
   protected readonly editingId = signal<string | null>(null);
 
   readonly navigated = output<void>();
