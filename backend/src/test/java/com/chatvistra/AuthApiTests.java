@@ -107,6 +107,11 @@ class AuthApiTests {
 	}
 
 	@Test
+	void healthIsPublic() throws Exception {
+		mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+	}
+
+	@Test
 	void requiresCsrfToken() throws Exception {
 		mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"bob@example.com\",\"password\":\"password123\"}")).andExpect(status().isForbidden());
