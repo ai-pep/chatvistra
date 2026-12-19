@@ -73,6 +73,9 @@ public class ChatService {
 			.map(token -> event("token", ChatEvent.token(token)));
 
 		Mono<ServerSentEvent<ChatEvent>> done = Mono.fromCallable(() -> {
+			if (answer.toString().isBlank()) {
+				return event("error", ChatEvent.error("The model returned an empty answer. Please try again."));
+			}
 			saved.set(true);
 			ChatMessage message = conversations.saveAnswer(id, answer.toString(), replaceLastAnswer);
 			return event("done", ChatEvent.done(message.getId()));

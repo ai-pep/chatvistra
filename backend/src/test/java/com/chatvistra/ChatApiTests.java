@@ -144,6 +144,17 @@ class ChatApiTests {
 	}
 
 	@Test
+	void reportsEmptyAnswerAsError() throws Exception {
+		String id = createConversation();
+		when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(response("")));
+
+		assertThat(stream(post("/api/conversations/{id}/messages", id).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"content\":\"Hi\"}"))).contains("event:error", "empty answer").doesNotContain("event:done");
+
+		mvc.perform(get("/api/conversations/{id}/messages", id)).andExpect(jsonPath("$", hasSize(1)));
+	}
+
+	@Test
 	void reportsModelErrorsAsEvent() throws Exception {
 		String id = createConversation();
 		when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.error(new IllegalStateException("401 Unauthorized")));
