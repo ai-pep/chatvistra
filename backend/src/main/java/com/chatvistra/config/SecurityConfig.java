@@ -29,6 +29,7 @@ public class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		http.authorizeHttpRequests(requests -> requests
 			.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+			.requestMatchers(HttpMethod.GET, "/api/health").permitAll()
 			.requestMatchers("/api/**").authenticated()
 			.anyRequest().permitAll())
 			.cors(Customizer.withDefaults())
