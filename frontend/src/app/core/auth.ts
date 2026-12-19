@@ -60,11 +60,15 @@ export class AuthService {
   }
 }
 
-export const authGuard: CanActivateFn = async () => {
+export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.ensureLoaded();
-  return auth.user() ? true : router.parseUrl('/login');
+  if (auth.user()) {
+    return true;
+  }
+  const queryParams = state.url === '/' ? {} : { returnUrl: state.url };
+  return router.createUrlTree(['/login'], { queryParams });
 };
 
 export const guestGuard: CanActivateFn = async () => {

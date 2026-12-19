@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../core/auth';
 import { ChatStore } from '../core/chat-store';
@@ -76,6 +76,7 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly store = inject(ChatStore);
+  private readonly returnUrl = inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl');
 
   protected readonly mode = signal<'login' | 'register'>('login');
   protected readonly busy = signal(false);
@@ -108,7 +109,7 @@ export class LoginPage {
       } else {
         await this.auth.register(email, password);
       }
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl(this.returnUrl?.startsWith('/') ? this.returnUrl : '/');
     } catch (e) {
       this.error.set(this.describe(e));
     } finally {
