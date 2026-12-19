@@ -156,6 +156,9 @@ class AuthApiTests {
 			.content("{\"email\":\"carol@example.com\",\"password\":\"short\"}")).andExpect(status().isBadRequest());
 		mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"not-an-email\",\"password\":\"password123\"}")).andExpect(status().isBadRequest());
+		mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"dave@example.com\",\"password\":\"" + "é".repeat(40) + "\"}"))
+			.andExpect(status().isBadRequest());
 	}
 
 	@Test

@@ -1,5 +1,6 @@
 package com.chatvistra.user;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 
@@ -38,6 +39,9 @@ public class UserService implements UserDetailsService {
 		String normalized = normalize(email);
 		if (!allowedEmails.isEmpty() && !allowedEmails.contains(normalized)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Registration is not open for this email.");
+		}
+		if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long.");
 		}
 		if (users.existsByEmail(normalized)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists.");
