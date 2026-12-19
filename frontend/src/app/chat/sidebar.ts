@@ -53,7 +53,7 @@ interface Group {
                     >
                       {{ conversation.title }}
                     </a>
-                    <div class="absolute top-1 right-1 hidden gap-1 group-hover:flex">
+                    <div class="absolute top-1 right-1 flex gap-1 pointer-fine:hidden pointer-fine:group-hover:flex pointer-fine:group-focus-within:flex">
                       <button
                         type="button"
                         class="rounded p-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
