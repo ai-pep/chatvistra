@@ -11,6 +11,8 @@ export class ChatStore {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private abortController: AbortController | null = null;
+  /** Bumped on reset so responses requested for a previous user are dropped. */
+  private generation = 0;
 
   readonly conversations = signal<Conversation[]>([]);
   readonly activeId = signal<string | null>(null);
@@ -26,23 +28,30 @@ export class ChatStore {
   );
 
   async init(): Promise<void> {
+    const generation = this.generation;
     try {
       const [models, conversations] = await Promise.all([
         this.api.models(),
         this.api.conversations(),
       ]);
+      if (generation !== this.generation) {
+        return;
+      }
       this.models.set(models.models);
       if (!this.selectedModel()) {
         this.selectedModel.set(models.defaultModel);
       }
       this.conversations.set(conversations);
     } catch {
-      this.error.set('Could not reach the server. Is the backend running?');
+      if (generation === this.generation) {
+        this.error.set('Could not reach the server. Is the backend running?');
+      }
     }
   }
 
   /** Forgets everything loaded for the previous user. */
   reset(): void {
+    this.generation++;
     this.stop();
     this.conversations.set([]);
     this.activeId.set(null);
@@ -65,13 +74,19 @@ export class ChatStore {
     }
     this.loading.set(true);
     try {
-      this.messages.set(await this.api.messages(id));
+      const messages = await this.api.messages(id);
+      if (this.activeId() !== id) {
+        return;
+      }
+      this.messages.set(messages);
       const conversation = this.conversations().find((c) => c.id === id);
       if (conversation) {
         this.selectedModel.set(conversation.model);
       }
     } catch {
-      this.error.set('Could not load this chat.');
+      if (this.activeId() === id) {
+        this.error.set('Could not load this chat.');
+      }
     } finally {
       this.loading.set(false);
     }

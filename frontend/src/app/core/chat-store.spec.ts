@@ -98,6 +98,22 @@ describe('ChatStore', () => {
     expect(auth.expired).not.toHaveBeenCalled();
   });
 
+  it('drops responses that arrive after a reset', async () => {
+    let finish!: () => void;
+    api['models'].mockReturnValue(
+      new Promise((resolve) => (finish = () => resolve({ models: ['m'], defaultModel: 'm' }))),
+    );
+    api['conversations'].mockResolvedValue([{ id: 'old', title: 'Old user chat', model: 'm' }]);
+
+    const loading = store.init();
+    store.reset();
+    finish();
+    await loading;
+
+    expect(store.conversations()).toEqual([]);
+    expect(store.models()).toEqual([]);
+  });
+
   it('sends the user to log in when the session has expired', async () => {
     api['sendMessage'].mockImplementation(async function* () {
       throw new RequestRejectedError(401);
